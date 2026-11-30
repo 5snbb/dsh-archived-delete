@@ -51,6 +51,13 @@ npm pack                       # produces dsh-archived-delete-1.0.0.tgz
 dsh plugin --profile desktop add ./dsh-archived-delete-1.0.0.tgz
 ```
 
+Every release also ships a prebuilt `dsh-archived-delete-1.0.0.tgz`, so no local packaging is needed:
+
+```sh
+curl -LO https://github.com/5snbb/dsh-archived-delete/releases/download/v1.0.0/dsh-archived-delete-1.0.0.tgz
+dsh plugin --profile desktop add ./dsh-archived-delete-1.0.0.tgz
+```
+
 ### Option 3: link a local checkout (development)
 
 ```sh

@@ -51,6 +51,13 @@ npm pack                       # 生成 dsh-archived-delete-1.0.0.tgz
 dsh plugin --profile desktop add ./dsh-archived-delete-1.0.0.tgz
 ```
 
+每个 Release 还附带预构建的 `dsh-archived-delete-1.0.0.tgz`，无需本地打包即可安装：
+
+```sh
+curl -LO https://github.com/5snbb/dsh-archived-delete/releases/download/v1.0.0/dsh-archived-delete-1.0.0.tgz
+dsh plugin --profile desktop add ./dsh-archived-delete-1.0.0.tgz
+```
+
 ### 方式三：本地目录 link（开发用）
 
 ```sh
