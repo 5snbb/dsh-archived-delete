@@ -1,0 +1,72 @@
+{
+  "name": "dsh-archived-delete",
+  "version": "1.0.0",
+  "description": "Delete archived DeepSeek Harness conversations for good — single, multi-select, or delete-all, with confirmation and real server-side removal.",
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "default": "./client.js"
+    },
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "client.js",
+    "cordis.patch.yml",
+    "README.md",
+    "README.en.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "deepseek",
+    "dsh",
+    "session",
+    "archive",
+    "delete",
+    "cleanup"
+  ],
+  "license": "MIT",
+  "author": "dsh-archived-delete contributors",
+  "homepage": "https://github.com/5snbb/dsh-archived-delete#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/5snbb/dsh-archived-delete.git"
+  },
+  "bugs": {
+    "url": "https://github.com/5snbb/dsh-archived-delete/issues"
+  },
+  "engines": {
+    "node": ">=22",
+    "dsh": ">=0.2.2-rc.5 <0.3.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "check": "node --check lib/index.js && node --check client.js",
+    "test": "node --test \"test/*.test.js\"",
+    "verify": "npm run check && npm run test"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml",
+      "profile": "web"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-primitives",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  }
+}

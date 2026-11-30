@@ -1,0 +1,7 @@
+# dsh-archived-delete bundle patch: inserts the plugin row into the profile roster.
+# The node half registers loopback-only JSON routes on the webServer service; the
+# browser half (exports "./client") adds the archived-row actions, menu entries and
+# the confirmation / batch manager overlay.
+- insert:
+    - id: archived-delete
+      name: 'dsh-archived-delete'

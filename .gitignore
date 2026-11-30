@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build, packaging and test output
+dist/
+coverage/
+*.tgz
+*.tsbuildinfo
+.tmp/
+temp/
+
+# Local environment, secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+credentials.json
+
+# Local DeepSeek Harness state: profiles, sessions, caches and logs
+.dsh/
+.dsh-home/
+.dsh-test/
+profiles/
+sessions/
+storages/
+*.jsonl
+*.zstd
+*.log
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+!.vscode/extensions.json
