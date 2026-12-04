@@ -177,6 +177,17 @@ DSH 0.2.2 尚未提供 `session.delete` RPC，因此插件在宿主侧复用 DSH
 | 删除报 `files-busy` | 会话仍被宿主打开；关闭对应标签页或重启 DSH 后重试 |
 | 安装时 pnpm 提示构建被阻止 | 本包没有 `prepare` 脚本；若仍被拦截，检查是否安装了被 fork 后加了构建步骤的版本 |
 
+## 发布
+
+```sh
+npm run verify                  # 语法检查 + 离线测试
+npm pack                        # 生成 dsh-archived-delete-<version>.tgz
+git tag -a v<version> -m "dsh-archived-delete <version>" && git push origin v<version>
+scripts/publish-release.sh      # 建 release 并上传 tgz，可重复执行
+```
+
+`scripts/publish-release.sh` 从 Windows 凭据库读取 GitHub token（输出里不会打印它），按 `package.json` 的版本创建 release，release 正文取自本文件 `CHANGELOG.md` 的对应小节；如果 release 或附件已存在就跳过，只补齐缺的部分。
+
 ## 开发
 
 ```text

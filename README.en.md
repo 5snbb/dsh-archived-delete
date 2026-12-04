@@ -176,6 +176,17 @@ Deletion runs serially and reports a result per id, so one failure never aborts 
 | `files-busy` on delete | The host still has the session open; close the tab or restart DSH |
 | pnpm blocks a build during install | This package has no `prepare` script; if it still happens you may be installing a fork that added one |
 
+## Releasing
+
+```sh
+npm run verify                  # syntax check + offline tests
+npm pack                        # produces dsh-archived-delete-<version>.tgz
+git tag -a v<version> -m "dsh-archived-delete <version>" && git push origin v<version>
+scripts/publish-release.sh      # creates the release and uploads the tgz; safe to re-run
+```
+
+`scripts/publish-release.sh` reads the GitHub token from the Windows credential store (it is never printed), creates the release for the version in `package.json`, and takes the release body from this repository's `CHANGELOG.md` section. An existing release or asset is reused, so a re-run only fills in what is missing.
+
 ## Development
 
 ```text
