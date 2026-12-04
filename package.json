@@ -1,6 +1,6 @@
 {
   "name": "dsh-archived-delete",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Delete archived DeepSeek Harness conversations for good — single, multi-select, or delete-all, with confirmation and real server-side removal.",
   "type": "module",
   "main": "./lib/index.js",

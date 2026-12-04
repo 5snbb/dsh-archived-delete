@@ -4,6 +4,22 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-04
+
+### Changed
+
+- Deletion now also purges the leftovers outside the conversation store: the ops
+  spill-ledger lines that belong to the session, the `%TEMP%` logs they point at,
+  the cost-meter detail caches, `recent.json`, `ledger.json` and attachments.
+- An emptied project directory under `sessions/` is removed; other projects and
+  every unarchived session keep their files.
+
+### Fixed
+
+- cost-meter keeps its ledger in memory and flushed the deleted session back after
+  the delete. Every delete now schedules a re-sweep (1.5 s and 10 s) and the archive
+  listing sweeps too, so the resurrected entries are pruned again.
+
 ## [1.0.0] - 2026-11-30
 
 ### Added

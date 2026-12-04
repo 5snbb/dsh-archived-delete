@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -19,15 +19,33 @@ function sessionId(n) {
 
 async function seedHome(ids) {
   const home = await mkdtemp(join(tmpdir(), 'dsh-archived-delete-'))
+  const spillDir = await mkdtemp(join(tmpdir(), 'dsh-archived-delete-spill-'))
   const sessions = join(home, 'sessions', PROJECT)
+  const cost = join(home, 'storages', 'cost-meter')
   await mkdir(sessions, { recursive: true })
   await mkdir(join(home, 'storages', 'session_projcache', 'sessions'), { recursive: true })
+  await mkdir(join(cost, 'ledger.json.details-cache'), { recursive: true })
   for (const id of ids) {
     await mkdir(join(sessions, id), { recursive: true })
     await writeFile(join(sessions, id, 'session.v4.jsonl.zstd'), 'offline fixture\n')
     await writeFile(join(home, 'storages', 'session_projcache', 'sessions', `${id}.json`), '{}')
+    await mkdir(join(home, 'attachments', id), { recursive: true })
+    await writeFile(join(home, 'attachments', id, 'shot.png'), 'image')
+    await writeFile(join(cost, 'ledger.json.details-cache', `${id}.json`),
+      JSON.stringify({ version: 2, value: { calls: [{ sessionId: id, cost: 1 }] } }))
   }
-  return { home, sessions }
+  await writeFile(join(cost, 'ledger.json.details-cache', 'recent.json'),
+    JSON.stringify({ version: 1, sessions: ids.map(id => ({ sessionId: id, at: 1 })) }))
+  await writeFile(join(cost, 'ledger.json'),
+    JSON.stringify({ version: 1, days: { '2026-01-01': { calls: ids.map(id => ({ sessionId: id, cost: 1 })) } } }))
+  const spillLines = []
+  for (const id of ids) {
+    const log = join(spillDir, `${id}-stdout.log`)
+    await writeFile(log, 'spilled output\n')
+    spillLines.push(JSON.stringify({ path: log, bytes: 14, pid: 1, recordedAt: 1, sessionId: id }))
+  }
+  await writeFile(join(home, 'ops-spill-ledger.jsonl'), `${spillLines.join('\n')}\n`)
+  return { home, sessions, spillDir }
 }
 
 function createWorld(home, sessions, archivedIds) {
@@ -141,7 +159,7 @@ async function call(routes, path, body, options) {
 }
 
 async function setup(archivedIds, seedIds = archivedIds) {
-  const { home, sessions } = await seedHome(seedIds)
+  const { home, sessions, spillDir } = await seedHome(seedIds)
   const world = createWorld(home, sessions, archivedIds)
   apply(world.ctx)
   const previous = process.env.DSH_HOME
@@ -150,10 +168,12 @@ async function setup(archivedIds, seedIds = archivedIds) {
     ...world,
     home,
     sessions,
+    spillDir,
     async cleanup() {
       if (previous === undefined) delete process.env.DSH_HOME
       else process.env.DSH_HOME = previous
       await rm(home, { recursive: true, force: true })
+      await rm(spillDir, { recursive: true, force: true })
     },
   }
 }
@@ -287,6 +307,88 @@ test('rejects malformed ids, empty batches and oversized batches', async (t) => 
   const broken = await call(world.routes, DELETE, '{')
   assert.equal(broken.status, 400)
   assert.equal(broken.payload.error.code, 'bad-json')
+})
+
+test('purges cost-meter records and attachments of the deleted session', async (t) => {
+  const id = sessionId(1)
+  const keep = sessionId(2)
+  const world = await setup([id], [id, keep])
+  t.after(() => world.cleanup())
+  const { payload } = await call(world.routes, DELETE, { sessionIds: [id] })
+  assert.equal(payload.ok, true)
+  assert.deepEqual(payload.value.results[0].sidecars, { costMeter: 3, attachments: 1 })
+  const cost = join(world.home, 'storages', 'cost-meter')
+  const recent = JSON.parse(await readFile(join(cost, 'ledger.json.details-cache', 'recent.json'), 'utf8'))
+  assert.deepEqual(recent.sessions.map(row => row.sessionId), [keep])
+  const ledger = await readFile(join(cost, 'ledger.json'), 'utf8')
+  assert.equal(ledger.includes(id), false)
+  assert.equal(ledger.includes(keep), true)
+  assert.equal(existsSync(join(cost, 'ledger.json.details-cache', `${id}.json`)), false)
+  assert.equal(existsSync(join(cost, 'ledger.json.details-cache', `${keep}.json`)), true)
+  assert.equal(existsSync(join(world.home, 'attachments', id)), false)
+  assert.equal(existsSync(join(world.home, 'attachments', keep)), true)
+})
+
+test('purges the ops spill ledger line and the temp log it points at', async (t) => {
+  const id = sessionId(1)
+  const keep = sessionId(2)
+  const world = await setup([id], [id, keep])
+  t.after(() => world.cleanup())
+  const { payload } = await call(world.routes, DELETE, { sessionIds: [id] })
+  assert.equal(payload.ok, true)
+  assert.deepEqual(payload.value.results[0].opsSpill, { lines: 1, logs: 1 })
+  const text = await readFile(join(world.home, 'ops-spill-ledger.jsonl'), 'utf8')
+  assert.equal(text.includes(id), false)
+  assert.equal(text.includes(keep), true)
+  assert.equal(existsSync(join(world.spillDir, `${id}-stdout.log`)), false)
+  assert.equal(existsSync(join(world.spillDir, `${keep}-stdout.log`)), true)
+})
+
+test('removes an emptied project directory and keeps the rest', async (t) => {
+  const id = sessionId(1)
+  const bulk = sessionId(2)
+  const solo = sessionId(3)
+  const world = await setup([id, solo], [id, bulk, solo])
+  t.after(() => world.cleanup())
+  const soloProject = join(world.home, 'sessions', '--solo-project--')
+  await mkdir(join(soloProject, solo), { recursive: true })
+  await writeFile(join(soloProject, solo, 'session.v4.jsonl.zstd'), 'fixture\n')
+  const { payload } = await call(world.routes, DELETE, { sessionIds: [solo] })
+  assert.equal(payload.ok, true)
+  assert.equal(payload.value.results[0].projects, 1)
+  assert.equal(existsSync(soloProject), false)
+  assert.equal(existsSync(join(world.home, 'sessions', PROJECT)), true)
+  assert.equal(existsSync(join(world.sessions, bulk)), true)
+})
+
+test('sweeps a cost-meter entry its in-memory flush wrote back', async (t) => {
+  const id = sessionId(1)
+  const keep = sessionId(2)
+  const world = await setup([id], [id, keep])
+  t.after(() => world.cleanup())
+  const cost = join(world.home, 'storages', 'cost-meter')
+  await call(world.routes, DELETE, { sessionIds: [id] })
+  // cost-meter holds the ledger in memory and flushes it back after the delete.
+  await writeFile(join(cost, 'ledger.json.details-cache', 'recent.json'),
+    JSON.stringify({ version: 1, sessions: [{ sessionId: id, at: 2 }, { sessionId: keep, at: 1 }] }))
+  await writeFile(join(cost, 'ledger.json'),
+    JSON.stringify({ version: 1, days: { '2026-01-02': { calls: [{ sessionId: id, cost: 1 }, { sessionId: keep, cost: 1 }], sessions: [{ id, cost: 1 }, { id: keep, cost: 1 }] } } }))
+  const listed = await call(world.routes, LIST, undefined, { method: 'GET' })
+  assert.equal(listed.status, 200)
+  assert.ok(listed.payload.value.swept >= 2)
+  const recent = JSON.parse(await readFile(join(cost, 'ledger.json.details-cache', 'recent.json'), 'utf8'))
+  assert.deepEqual(recent.sessions.map(row => row.sessionId), [keep])
+  const ledger = await readFile(join(cost, 'ledger.json'), 'utf8')
+  assert.equal(ledger.includes(id), false)
+  assert.equal(ledger.includes(keep), true)
+  const days = JSON.parse(ledger).days['2026-01-02']
+  assert.deepEqual(days.sessions.map(row => row.id), [keep])
+  // The delete also schedules a re-sweep, so a flush right after it is pruned too.
+  await writeFile(join(cost, 'ledger.json.details-cache', 'recent.json'),
+    JSON.stringify({ version: 1, sessions: [{ sessionId: id, at: 3 }, { sessionId: keep, at: 1 }] }))
+  await new Promise(resolve => setTimeout(resolve, 1800))
+  const reflushed = JSON.parse(await readFile(join(cost, 'ledger.json.details-cache', 'recent.json'), 'utf8'))
+  assert.deepEqual(reflushed.sessions.map(row => row.sessionId), [keep])
 })
 
 test('enforces same-origin requests and the POST method', async (t) => {

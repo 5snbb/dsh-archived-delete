@@ -13,7 +13,8 @@
 - **单条删除**：已归档会话行上新增红色「删除」按钮，右键菜单同步新增「删除已归档对话」。
 - **批量管理**：会话行与右键菜单新增「批量管理已归档对话」，弹窗列出全部已归档对话，支持全选、按条勾选、按条删除、删除所选、删除全部。
 - **二次确认**：任何删除路径都要先经过确认框，确认框会列出目标会话标题与数量。
-- **服务端真删除**：会话日志目录、派生投影缓存、归档集合、工作区记账、pin 记录一并清理，删除后还会重新校验。
+- **服务端真删除**：会话日志目录、派生投影缓存、cost-meter 详情/`recent.json`/`ledger.json`、附件目录、OPS 溢出账本与 `%TEMP%` 日志、归档集合、工作区记账、pin 记录一并清理，删空的项目目录也会移除，删除后还会重新校验。
+- **防写回**：cost-meter 把账本缓存在内存里，删除后落盘仍可能把会话写回来；每次删除会延迟再扫两遍（1.5s / 10s），归档列表每次刷新也会扫一遍，写回的条目会被再次清掉。
 - **只删已归档**：未归档对话既没有入口，服务端也会再次比对归档集合并拒绝越权删除。
 - **中英双语**：界面文案跟随宿主语言（`zh` / `en`）。
 - **零运行时依赖**：不引入第三方包，不修改 DSH 源码，只使用 DSH 的公开服务与 slot 契约。
@@ -41,21 +42,21 @@ dsh plugin --profile desktop add github:5snbb/dsh-archived-delete
 
 - `desktop` 是目标 profile 名，Web 端可换成 `web`，TUI 可换成 `tui`（本插件只提供 Web 界面，其他 profile 只会启用宿主半边）。
 - 安装会把依赖写进 `$DSH_HOME/profiles/<profile>/package.json`，并把 `dsh-archived-delete` 追加到 `dsh.profile.bundles`。
-- 需要锁定版本时使用 tag 或 commit：`github:5snbb/dsh-archived-delete#v1.0.0`。
+- 需要锁定版本时使用 tag 或 commit：`github:5snbb/dsh-archived-delete#v1.0.1`。
 - 本仓库提交的是可直接运行的 JavaScript（`lib/index.js` 与 `client.js`），没有 `prepare` 构建步骤，因此 pnpm 不会要求额外授权 `allowBuilds`。
 
 ### 方式二：安装 tarball
 
 ```sh
-npm pack                       # 生成 dsh-archived-delete-1.0.0.tgz
-dsh plugin --profile desktop add ./dsh-archived-delete-1.0.0.tgz
+npm pack                       # 生成 dsh-archived-delete-1.0.1.tgz
+dsh plugin --profile desktop add ./dsh-archived-delete-1.0.1.tgz
 ```
 
-每个 Release 还附带预构建的 `dsh-archived-delete-1.0.0.tgz`，无需本地打包即可安装：
+每个 Release 还附带预构建的 `dsh-archived-delete-1.0.1.tgz`，无需本地打包即可安装：
 
 ```sh
-curl -LO https://github.com/5snbb/dsh-archived-delete/releases/download/v1.0.0/dsh-archived-delete-1.0.0.tgz
-dsh plugin --profile desktop add ./dsh-archived-delete-1.0.0.tgz
+curl -LO https://github.com/5snbb/dsh-archived-delete/releases/download/v1.0.1/dsh-archived-delete-1.0.1.tgz
+dsh plugin --profile desktop add ./dsh-archived-delete-1.0.1.tgz
 ```
 
 ### 方式三：本地目录 link（开发用）

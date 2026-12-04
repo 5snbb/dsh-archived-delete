@@ -41,21 +41,21 @@ dsh plugin --profile desktop add github:5snbb/dsh-archived-delete
 
 - `desktop` is the target profile name; use `web` for the browser build or `tui` for the terminal build (this plugin only ships a Web UI, so other profiles enable the host half only).
 - The command adds the dependency to `$DSH_HOME/profiles/<profile>/package.json` and appends `dsh-archived-delete` to `dsh.profile.bundles`.
-- Pin a version with a tag or commit: `github:5snbb/dsh-archived-delete#v1.0.0`.
+- Pin a version with a tag or commit: `github:5snbb/dsh-archived-delete#v1.0.1`.
 - The repository ships runnable JavaScript (`lib/index.js` and `client.js`) with no `prepare` build step, so pnpm never asks you to allow `allowBuilds`.
 
 ### Option 2: install a tarball
 
 ```sh
-npm pack                       # produces dsh-archived-delete-1.0.0.tgz
-dsh plugin --profile desktop add ./dsh-archived-delete-1.0.0.tgz
+npm pack                       # produces dsh-archived-delete-1.0.1.tgz
+dsh plugin --profile desktop add ./dsh-archived-delete-1.0.1.tgz
 ```
 
-Every release also ships a prebuilt `dsh-archived-delete-1.0.0.tgz`, so no local packaging is needed:
+Every release also ships a prebuilt `dsh-archived-delete-1.0.1.tgz`, so no local packaging is needed:
 
 ```sh
-curl -LO https://github.com/5snbb/dsh-archived-delete/releases/download/v1.0.0/dsh-archived-delete-1.0.0.tgz
-dsh plugin --profile desktop add ./dsh-archived-delete-1.0.0.tgz
+curl -LO https://github.com/5snbb/dsh-archived-delete/releases/download/v1.0.1/dsh-archived-delete-1.0.1.tgz
+dsh plugin --profile desktop add ./dsh-archived-delete-1.0.1.tgz
 ```
 
 ### Option 3: link a local checkout (development)
